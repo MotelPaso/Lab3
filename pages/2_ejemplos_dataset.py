@@ -11,7 +11,6 @@ from pages._shared import (
     get_model_container,
     get_recognizer,
     read_image,
-    select_model,
     show_prediction,
 )
 from src import config
@@ -49,7 +48,16 @@ col1, col2 = st.columns(2)
 
 with col1:
     st.title("Prueba con ejemplos del dataset")
-    st.write("Selecciona ejemplos impresos o manuscritos para probar el reconocedor.")
+    st.write(
+        "Esta página permite observar cómo responde el modelo ante imágenes que "
+        "pertenecen a los conjuntos de prueba del proyecto. Elige si quieres "
+        "explorar caracteres impresos, generados con fuentes tipográficas, o "
+        "manuscritos, escritos por personas."
+    )
+    st.caption(
+        "Cada tarjeta muestra la etiqueta real, su pinyin y su significado. "
+        "Pulsa «Probar» para comparar esa referencia con la predicción."
+    )
 
 with col2:
     with st.container(horizontal= True):
@@ -64,6 +72,9 @@ with col2:
             if st.button("Cargar otros ejemplos", width="stretch"):
                 st.session_state["examples_seed"] = random.randint(0, 1_000_000)
 
+if model_name is None:
+    st.stop()
+
 recognizer = get_recognizer(model_name)
 data, prediction = st.columns(2, divider=True)
 
@@ -73,7 +84,11 @@ samples = example_samples(source, 8, seed)
 with data:
     st.subheader("Ejemplos")
     if not samples:
-        st.warning("No hay ejemplos disponibles para este origen.")
+        st.warning(
+            "No se encontraron ejemplos para este origen. Comprueba que se "
+            "hayan importado los datos y generado los splits siguiendo las "
+            "instrucciones del README."
+        )
     else:
         columns = st.columns(4)
         for index, sample in enumerate(samples):
@@ -103,4 +118,8 @@ with prediction:
         else:
             st.error("No se pudo leer la imagen seleccionada.")
     else:
-        st.info("Presiona «Probar» en un ejemplo para ver su predicción aquí.")
+        st.info(
+            "Selecciona una tarjeta de la columna izquierda. La imagen se "
+            "procesará con el modelo elegido y el resultado aparecerá aquí, "
+            "junto con las etapas del preprocesamiento y el ranking de clases."
+        )
