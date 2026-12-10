@@ -1,0 +1,31 @@
+# Entorno
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Datos y artefactos generados
+data/printed/images/
+data/casia/
+data/cache/
+data/
+data/splits/
+data/external/
+reports/
+artifacts/
+HWDB1.1trn/
+HWDB1.1tst/
+*.md
+!README.md
+
+# Descargas de datasets (CASIA-HWDB y parciales)
+*.zip
+*.zip.part
+*.part
+*.gnt
+
+# Sistema
+.DS_Store
+
