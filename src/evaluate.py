@@ -19,6 +19,7 @@ __all__ = [
     "per_class_table",
     "top_confusions",
     "confusion_dataframe",
+    "validation_confidence_cutoff",
 ]
 
 
@@ -103,3 +104,32 @@ def top_confusions(cm: np.ndarray, n: int = 10) -> pd.DataFrame:
         .head(n)
         .reset_index(drop=True)
     )
+
+
+def validation_confidence_cutoff(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    scores: np.ndarray | None,
+    *,
+    retained_correct_fraction: float = 0.95,
+) -> float | None:
+    """Derive a low-score warning threshold from correctly classified validation rows.
+
+    The returned quantile is a heuristic for detecting low confidence among
+    known validation examples; it is not an out-of-distribution detector.
+    """
+    if not 0.0 <= retained_correct_fraction <= 1.0:
+        raise ValueError("retained_correct_fraction must be between 0 and 1")
+    if scores is None:
+        return None
+
+    truth = np.asarray(y_true)
+    predictions = np.asarray(y_pred)
+    values = np.asarray(scores)
+    if values.ndim != 2 or len(truth) != len(predictions) or len(truth) != len(values):
+        raise ValueError("Validation labels, predictions, and scores must align")
+    correct_scores = values.max(axis=1)[truth == predictions]
+    if correct_scores.size == 0:
+        return None
+    quantile = 1.0 - retained_correct_fraction
+    return float(np.quantile(correct_scores, quantile))

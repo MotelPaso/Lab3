@@ -203,16 +203,19 @@ def preprocess_image(
     interpolation = cv2.INTER_AREA if max(cropped.shape) > size else cv2.INTER_CUBIC
     resized = cv2.resize(cropped, (size, size), interpolation=interpolation)
 
+    centered = resized
     if center:
-        resized = center_by_mass(resized)
+        centered = center_by_mass(resized)
 
-    result = np.ascontiguousarray(resized, dtype=np.uint8)
+    result = np.ascontiguousarray(centered, dtype=np.uint8)
     if return_intermediate:
         stages = {
             "gray": gray,
             "binary": binary,
             "cleaned": cleaned,
             "cropped": cropped,
+            "resized": resized,
+            "centered": result,
         }
         return result, stages
     return result

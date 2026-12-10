@@ -44,6 +44,20 @@ def test_output_shape_dtype_range() -> None:
     assert np.count_nonzero(result) > 0
 
 
+def test_preprocess_returns_ordered_intermediate_stages() -> None:
+    result, stages = preprocess_image(synthetic_glyph(), return_intermediate=True)
+    assert set(stages) == {
+        "gray",
+        "binary",
+        "cleaned",
+        "cropped",
+        "resized",
+        "centered",
+    }
+    assert stages["centered"].shape == result.shape == (64, 64)
+    assert np.array_equal(stages["centered"], result)
+
+
 @pytest.mark.parametrize("threshold", ["otsu", "adaptive", "fixed"])
 @pytest.mark.parametrize("morph", ["none", "open", "close"])
 def test_threshold_and_morphology_options(threshold: str, morph: str) -> None:

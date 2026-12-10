@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from src import config
+from src.evaluate import validation_confidence_cutoff
 from src.inference import decode_image_bytes
 from src.train import TrainedModel, build_classifier, fit_model
 
@@ -77,3 +78,30 @@ def test_decode_image_bytes_roundtrip():
 def test_decode_image_bytes_invalid():
     with pytest.raises(ValueError):
         decode_image_bytes(b"no soy una imagen")
+
+
+def test_validation_confidence_cutoff_uses_correct_validation_rows():
+    y_true = np.array([0, 0, 1, 1])
+    y_pred = np.array([0, 1, 1, 1])
+    scores = np.array(
+        [
+            [0.8, 0.2],
+            [0.9, 0.1],
+            [0.4, 0.6],
+            [0.3, 0.7],
+        ]
+    )
+    cutoff = validation_confidence_cutoff(
+        y_true, y_pred, scores, retained_correct_fraction=0.5
+    )
+    assert cutoff == pytest.approx(0.7)
+
+
+def test_validation_confidence_cutoff_handles_missing_scores_and_bad_shapes():
+    assert validation_confidence_cutoff(
+        np.array([0]), np.array([0]), None
+    ) is None
+    with pytest.raises(ValueError):
+        validation_confidence_cutoff(
+            np.array([0]), np.array([0, 1]), np.ones((1, 2))
+        )

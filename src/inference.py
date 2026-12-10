@@ -64,6 +64,20 @@ class CharacterRecognizer:
         """Aplica el preprocesado del modelo a una imagen cruda."""
         return preprocess_image(image, size=self.size, **self._preprocess_kwargs)
 
+    def preprocess_with_stages(
+        self, image: np.ndarray
+    ) -> tuple[np.ndarray, dict[str, np.ndarray]]:
+        """Preprocesa la imagen y devuelve también las etapas intermedias."""
+        result = preprocess_image(
+            image,
+            size=self.size,
+            return_intermediate=True,
+            **self._preprocess_kwargs,
+        )
+        if not isinstance(result, tuple):
+            raise RuntimeError("Preprocessing did not return intermediate stages")
+        return result
+
     def predict_array(
         self, image: np.ndarray, *, top_k: int = 3
     ) -> list[Prediction]:

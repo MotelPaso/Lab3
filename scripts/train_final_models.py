@@ -21,12 +21,17 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src import config  # noqa: E402
 from src.dataset import build_feature_matrix, load_split, sample_weights  # noqa: E402
-from src.evaluate import evaluate_predictions  # noqa: E402
+from src.evaluate import (  # noqa: E402
+    evaluate_predictions,
+    validation_confidence_cutoff,
+)
 from src.inference import MODEL_DIRS  # noqa: E402
 from src.train import fit_model, model_size_kb  # noqa: E402
 
@@ -75,13 +80,30 @@ def train_one(
         sample_weight=weights,
         probability=probability,
     )
-    model.meta = {"name": name, "weights": spec["weights"], "dataset": spec["splits"].name}
+    model.meta = {
+        "name": name,
+        "weights": spec["weights"],
+        "dataset": spec["splits"].name,
+    }
 
     metrics: dict = {"fit": fit_info, "accuracy": {}, "macro_f1": {}, "per_class": {}}
+    confidence_cutoff = None
     for split, X, y in (("val", X_val, y_val), ("test", X_test, y_test)):
         scores = model.predict_proba(X)
         predictions = model.predict(X)
         result = evaluate_predictions(y, predictions, scores=scores)
+        if split == "val":
+            ranked_predictions = (
+                np.asarray(model.classes)[np.argmax(scores, axis=1)]
+                if scores is not None
+                else predictions
+            )
+            confidence_cutoff = validation_confidence_cutoff(
+                y,
+                ranked_predictions,
+                scores,
+                retained_correct_fraction=0.95,
+            )
         metrics["accuracy"][split] = round(result["accuracy"], 4)
         metrics["macro_f1"][split] = round(result["macro_f1"], 4)
         metrics["top3_accuracy"] = metrics.get("top3_accuracy", {})
@@ -92,6 +114,23 @@ def train_one(
             f"macro_f1={result['macro_f1']:.4f}",
             flush=True,
         )
+
+    model.meta["validation_confidence_cutoff"] = confidence_cutoff
+    score_method = (
+        "estimator predict_proba scores"
+        if hasattr(model.estimator, "predict_proba")
+        else "softmax-normalized decision_function scores"
+    )
+    model.meta["confidence_cutoff_method"] = (
+        f"5th percentile of highest {score_method} among correctly ranked "
+        "validation examples"
+    )
+    metrics["confidence_rejection"] = {
+        "cutoff": confidence_cutoff,
+        "method": model.meta["confidence_cutoff_method"],
+        "correct_validation_fraction_retained": 0.95,
+        "is_out_of_distribution_detector": False,
+    }
 
     directory = MODEL_DIRS[name]
     model.save(directory)
@@ -119,7 +158,7 @@ def main() -> int:
     parser.add_argument(
         "--no-probability",
         action="store_true",
-        help="No calibra probabilidades (más rápido; la app usa softmax de scores).",
+        help="Opción conservada por compatibilidad; SVM usa scores de decisión.",
     )
     args = parser.parse_args()
 

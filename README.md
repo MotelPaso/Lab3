@@ -50,7 +50,7 @@ datos y entrena los modelos:
 .venv/bin/python scripts/make_splits.py
 
 # Entrenar los modelos impreso, manuscrito y combinado
-.venv/bin/python scripts/train_final_models.py
+.venv/bin/python -m scripts.train_final_models
 ```
 
 El modelo combinado usa ponderación por fuente para equilibrar la contribución
@@ -74,9 +74,25 @@ _CASIA Online and Offline Chinese Handwriting Databases_, ICDAR 2011.
 
 ## Uso
 
-- En **Subir archivo** se puede cargar una imagen de un solo caracter, para revisar cual es
-- En **Ejemplos del dataset** se puede elegir entre ejemplos impresos y manuscritos. Ambas páginas permiten
-  seleccionar el modelo disponible.
+- **Subir archivo:** carga una imagen de un solo carácter para ver su
+  preprocesamiento, predicción y top-5.
+- **Ejemplos del dataset:** selecciona ejemplos impresos o manuscritos; los
+  ejemplos y la predicción aparecen en columnas separadas.
+- En ambas páginas se puede elegir entre los modelos disponibles.
+- La inferencia muestra las etapas del preprocesamiento, la accuracy de
+  validación de la clase predicha y una proyección sobre los dos primeros
+  componentes PCA con vectores de soporte como referencia.
+
+El aviso de baja confianza usa un umbral heurístico derivado del percentil 5 de
+las puntuaciones más altas en ejemplos correctamente clasificados del split de
+validación. No es un detector de caracteres desconocidos ni una garantía de que
+la imagen pertenezca a las 20 clases. Las puntuaciones SVM tampoco son
+probabilidades calibradas.
+
+Las páginas **Metodología** y **Diagrama UML** describen en texto el pipeline y
+los componentes del sistema. **Resultados** muestra métricas de los modelos,
+comparación E0–E7 y errores frecuentes cuando están disponibles los artefactos
+locales; **Conclusiones** resume resultados y limitaciones.
 
 ## Experimentos
 
